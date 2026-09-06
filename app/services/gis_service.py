@@ -1,6 +1,12 @@
 from app.services.ndvi import calculate_ndvi
 import rasterio
 
+def _get_raster_source(image):
+    if hasattr(image, "file"):
+        image.file.seek(0)
+        return image.file
+    return image
+
 def run_gis_analysis(image, task, parameters=None):
     """
     Run GIS/geospatial analysis for the requested task.
@@ -30,6 +36,8 @@ def run_gis_analysis(image, task, parameters=None):
             red_path,
             nir_path,
             output_dir=parameters.get("output_dir", "outputs"),
+            red_band=parameters.get("red_band", 1),
+            nir_band=parameters.get("nir_band", 1)
             )
 
         except (FileNotFoundError, ValueError) as e:
@@ -68,7 +76,7 @@ def run_gis_analysis(image, task, parameters=None):
     
     if task == "general_analysis":
         try:
-            with rasterio.open(image) as src:
+            with rasterio.open(_get_raster_source(image)) as src:
                 result = {
                     "width": src.width,
                     "height": src.height,
@@ -76,7 +84,16 @@ def run_gis_analysis(image, task, parameters=None):
                     "crs": str(src.crs),
                     "resolution": src.res,
                     "data_type": src.dtypes[0],
-                }
+                    "bounds": {
+                        "left": src.bounds.left,
+                        "bottom": src.bounds.bottom,
+                        "right": src.bounds.right,
+                        "top": src.bounds.top,
+                    },
+                    "transform": list(src.transform),
+                    "band_descriptions": list(src.descriptions),
+                    "tags": src.tags(),
+                }  
 
             return {
                 "status": "success",
