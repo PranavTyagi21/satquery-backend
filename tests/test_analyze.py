@@ -147,4 +147,4 @@ def test_analyze_includes_service_results():
 
     assert analysis["ai"]["status"] == "not_connected"
     assert analysis["vis"]["status"] == "not_connected"
-    assert analysis["geospatial"]["status"] == "not_connected"
+    assert analysis["geospatial"]["status"] == "unsupported_task"
