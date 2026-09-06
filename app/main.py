@@ -1,6 +1,8 @@
-from fastapi import FastAPI, File, Form, UploadFile, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+
 from app.schemas.response import AnalysisResponse
 from app.services.analysis_service import analyze_image
+
 app = FastAPI()
 
 
@@ -13,11 +15,14 @@ def health_check():
 def analyze(
     image: UploadFile = File(...),
     question: str = Form(...),
+    red_band: int | None = Form(default=None),
+    nir_band: int | None = Form(default=None),
 ):
     allowed_types = {
         "image/jpeg",
         "image/png",
         "image/tiff",
+        "image/geotiff",
     }
 
     if image.content_type not in allowed_types:
@@ -44,10 +49,30 @@ def analyze(
             },
         )
 
-    result = analyze_image(image, question)
+    if red_band is not None and red_band < 1:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "INVALID_RED_BAND",
+                "message": "Red band number must be greater than or equal to 1.",
+            },
+        )
 
+    if nir_band is not None and nir_band < 1:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "INVALID_NIR_BAND",
+                "message": "NIR band number must be greater than or equal to 1.",
+            },
+        )
 
-
+    result = analyze_image(
+        image,
+        question,
+        red_band=red_band,
+        nir_band=nir_band,
+    )
 
     return {
         "success": True,

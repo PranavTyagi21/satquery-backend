@@ -1,3 +1,6 @@
+import os
+import tempfile
+
 from PIL import Image
 
 from app.services.ai_service import run_ai_analysis
@@ -6,7 +9,7 @@ from app.services.vis_service import run_visual_analysis
 from app.services.task_router import detect_task
 
 
-def analyze_image(image, question):
+def analyze_image(image, question, red_band=None, nir_band=None):
     """Coordinate AI, VIS, and GIS analysis for an uploaded image."""
 
     image_data = image.file
@@ -39,10 +42,43 @@ def analyze_image(image, question):
 
     image.file.seek(0)
 
-    gis_result = run_gis_analysis(
-        image=image,
-        task=task,
-    )
+    gis_parameters = {}
+
+    if task == "ndvi":
+        red_band = red_band or 4
+        nir_band = nir_band or 8
+
+        with tempfile.NamedTemporaryFile(
+            suffix=".tif",
+            delete=False,
+        ) as temp_image:
+            image.file.seek(0)
+            temp_image.write(image.file.read())
+            image_path = temp_image.name
+
+        gis_parameters = {
+            "red_path": image_path,
+            "nir_path": image_path,
+            "red_band": red_band,
+            "nir_band": nir_band,
+        }
+
+        try:
+            gis_result = run_gis_analysis(
+                image=image_path,
+                task=task,
+                parameters=gis_parameters,
+            )
+        finally:
+            if os.path.exists(image_path):
+                os.remove(image_path)
+
+    else:
+        gis_result = run_gis_analysis(
+            image=image,
+            task=task,
+            parameters=gis_parameters,
+        )
 
     analysis = {
         "task": task,
@@ -59,7 +95,12 @@ def analyze_image(image, question):
         "geospatial": gis_result,
     }
 
+    if task == "ndvi" and gis_result.get("status") == "success":
+        answer = "NDVI analysis completed successfully."
+    else:
+        answer = "Analysis pipeline received the image successfully."
+
     return {
-        "answer": "Analysis pipeline received the image successfully.",
+        "answer": answer,
         "analysis": analysis,
     }
