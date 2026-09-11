@@ -18,7 +18,7 @@ def test_ndvi_task():
 def test_captioning_task():
     assert detect_task("Describe this satellite image") == {
         "task": "captioning",
-        "services": ["vis"],
+        "services": ["ai", "vis"],
     }
 
 

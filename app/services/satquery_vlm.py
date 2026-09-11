@@ -1,9 +1,9 @@
 import json
 from PIL import Image
 
-from input_validation import validate_image, validate_question, ValidationError
-from clip_classifier import LandCoverClassifier
-from blip_answerer import BlipAnswerer
+from app.services.input_validation import validate_image, validate_question, ValidationError
+from app.services.clip_classifier import LandCoverClassifier
+from app.services.blip_answerer import BlipAnswerer
 
 
 # ---------------------------------------------------------

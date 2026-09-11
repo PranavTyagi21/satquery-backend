@@ -15,6 +15,7 @@ class ServiceResult(BaseModel):
     result: Any = None
     confidence: float | None = None
     evidence: list[Any] = Field(default_factory=list)
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class AnalysisData(BaseModel):

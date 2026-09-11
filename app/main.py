@@ -17,6 +17,7 @@ def analyze(
     question: str = Form(...),
     red_band: int | None = Form(default=None),
     nir_band: int | None = Form(default=None),
+    image_after: UploadFile | None = File(default=None),
 ):
     allowed_types = {
         "image/jpeg",
@@ -49,6 +50,29 @@ def analyze(
             },
         )
 
+    if image_after is not None:
+        if image_after.content_type not in allowed_types:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "code": "INVALID_AFTER_IMAGE_TYPE",
+                    "message": "The second image must be JPG, PNG, or TIFF.",
+                },
+            )
+
+        image_after.file.seek(0, 2)
+        after_file_size = image_after.file.tell()
+        image_after.file.seek(0)
+
+        if after_file_size > max_size:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "code": "AFTER_IMAGE_TOO_LARGE",
+                    "message": "The second image size must not exceed 10 MB.",
+                },
+            )
+
     if red_band is not None and red_band < 1:
         raise HTTPException(
             status_code=400,
@@ -72,6 +96,7 @@ def analyze(
         question,
         red_band=red_band,
         nir_band=nir_band,
+        after_image=image_after,
     )
 
     return {

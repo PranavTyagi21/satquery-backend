@@ -40,7 +40,7 @@ def detect_task(question):
     ):
         return {
             "task": "captioning",
-            "services": ["vis"],
+            "services": ["ai","vis"],
         }
 
     if any(

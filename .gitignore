@@ -27,3 +27,4 @@ __pycache__/
 
 # Generated outputs
 outputs/
+temp/
